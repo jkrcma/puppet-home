@@ -50,21 +50,30 @@ groups:
           summary: "Offsite backup older than 40 days (instance {{ $labels.instance }})"
           description: "Last successful run of offsite backup happened more than 40 days ago\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
 
-      - alert: LTEFailoverAnomaly
-        expr: >
-          3 < abs(
-            avg_over_time(ifHCInOctets{job="snmp",ifName='lte1'}[1m])
-            - avg_over_time(ifHCInOctets{job="snmp",ifName='lte1'}[30m])
-          ) / stddev_over_time(ifHCInOctets{job="snmp",ifName='lte1'}[30m])
-          OR
-          3 < abs(
-            avg_over_time(ifHCOutOctets{job="snmp",ifName='lte1'}[1m])
-            - avg_over_time(ifHCOutOctets{job="snmp",ifName='lte1'}[30m])
-          ) / stddev_over_time(ifHCOutOctets{job="snmp",ifName='lte1'}[30m])
-        for: 2m
+      # Tiers: 300 kbit/s = any sustained real load; 3 Mbit/s = ~1.3 GB/h data burn.
+      - alert: LTEFailoverActive
+        expr: |
+          sum by (instance) (
+              rate(ifHCInOctets{job="snmp",ifName="lte1"}[30s])
+            + rate(ifHCOutOctets{job="snmp",ifName="lte1"}[30s])
+          ) * 8 > 3e5
+        for: 1m
+        labels:
+          severity: warning
         annotations:
-          summary: "LTE failover anomalous traffic"
-          description: "LTE interface traffic increased significantly in the past minute\n  VALUE = {{ $value }}\n  LABELS = {{ $labels }}"
+          summary: "Primary link down, now on LTE (50 GB block): stop video and big downloads"
+
+      - alert: LTEBurningData
+        expr: |
+          sum by (instance) (
+              rate(ifHCInOctets{job="snmp",ifName="lte1"}[2m])
+            + rate(ifHCOutOctets{job="snmp",ifName="lte1"}[2m])
+          ) * 8 > 3e6
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "LTE is carrying over 3 Mbit/s, about 1.3 GB per hour: someone is streaming"
   # Imported from https://awesome-prometheus-alerts.grep.to/rules#zfs
   # FIXME: Too old kernel I guess
 #  - name: zfs
