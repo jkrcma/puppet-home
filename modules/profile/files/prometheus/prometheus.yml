@@ -42,12 +42,7 @@ scrape_configs:
         - rpi-lxd-02.data.den:9100
         labels:
           group: hw
-      # Remote VMs
-      - targets:
-        - 'tigerfox.isgeek.info:9273'
-        labels:
-          group: vm
-      # LXC containers
+
       - targets:
         - build.data.den:9100
         - dns-01.data.den:9100
@@ -158,6 +153,10 @@ scrape_configs:
     static_configs:
       - targets:
         # .den services
+        # bw.taiku.cz
+        - http://docker.den:8111
+        # lw.taiku.cz
+        - http://docker.den:8112
         - http://home-assistant.den
         - http://monitor.den
         - http://mediabox.den
@@ -169,8 +168,6 @@ scrape_configs:
         - https://proton.me
         - https://www.seznam.cz
         - https://taiku.cz
-        - https://bw.taiku.cz
-        - https://lw.taiku.cz
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
@@ -185,11 +182,7 @@ scrape_configs:
     params:
       module: [http_2xx]
     static_configs:
-      - targets:
-        - https://isgeek.info
-        - https://taiku.cz
-        - https://wjake.com
-        - https://yiffy.cz
+      - targets: []
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
